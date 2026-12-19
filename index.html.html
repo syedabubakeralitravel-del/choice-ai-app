@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Choice AI" />
+  <title>Choice AI v4.0 — Complete All-in-One Retail Automation App</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; background-color: #0b0f19; color: #f1f5f9; -webkit-tap-highlight-color: transparent; }
+    .glass { background: rgba(17, 24, 39, 0.92); backdrop-filter: blur(12px); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .btn-wa { background: linear-gradient(135deg, #16a34a, #15803d); }
+    .btn-wa:hover { background: linear-gradient(135deg, #22c55e, #16a34a); }
+    .btn-ig { background: linear-gradient(135deg, #ec4899, #8b5cf6); }
+    .btn-ig:hover { background: linear-gradient(135deg, #f472b6, #a78bfa); }
+    .toast-enter { animation: slideIn 0.25s ease-out forwards; }
+    @keyframes slideIn { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    .safe-pb { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 78px); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0f19; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Header -->
+  <header class="glass sticky top-0 z-40 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 via-purple-500 to-pink-500 flex items-center justify-center font-extrabold text-white text-lg">C</div>
+        <div>
+          <h1 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+            Choice AI
+            <span id="modeBadge" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30">Local Share Mode</span>
+          </h1>
+          <p class="text-[10px] sm:text-[11px] text-slate-400">v4.0 • Catalog • Bulk Photo Match • Studio • AI • Webhook</p>
+        </div>
+      </div>
+
+      <!-- Desktop Nav -->
+      <nav class="hidden lg:flex items-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-800">
+        <button onclick="switchTab('catalog')" id="dtab-catalog" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white">Catalog</button>
+        <button onclick="switchTab('studio')" id="dtab-studio" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Image Studio</button>
+        <button onclick="switchTab('bulkimg')" id="dtab-bulkimg" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Bulk Photos</button>
+        <button onclick="switchTab('contacts')" id="dtab-contacts" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">WA Contacts</button>
+        <button onclick="switchTab('api')" id="dtab-api" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Webhook Setup</button>
+        <button onclick="switchTab('logs')" id="dtab-logs" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white">Logs</button>
+      </nav>
+
+      <label class="cursor-pointer px-3 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold flex items-center gap-1.5">
+        <span>Upload Excel</span>
+        <input type="file" accept=".xlsx,.xls,.csv" class="hidden" onchange="handleFileUpload(event)" />
+      </label>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 safe-pb lg:pb-8">
+
+    <!-- Stats Row -->
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+      <div class="glass rounded-2xl p-3">
+        <p class="text-[11px] text-slate-400">Products</p>
+        <p id="statTotal" class="text-xl font-bold text-white">5</p>
+      </div>
+      <div class="glass rounded-2xl p-3">
+        <p class="text-[11px] text-slate-400">Photos Matched</p>
+        <p id="statPhotos" class="text-xl font-bold text-emerald-400">0</p>
+      </div>
+      <div class="glass rounded-2xl p-3">
+        <p class="text-[11px] text-slate-400">WA Contacts</p>
+        <p id="statContacts" class="text-xl font-bold text-indigo-400">3</p>
+      </div>
+      <div class="glass rounded-2xl p-3">
+        <p class="text-[11px] text-slate-400">Shares / Dispatches</p>
+        <p id="statShares" class="text-xl font-bold text-pink-400">0</p>
+      </div>
+    </div>
+
+    <!-- TAB 1: CATALOG -->
+    <section id="view-catalog" class="space-y-4">
+      <div class="glass rounded-2xl p-3 flex flex-col sm:flex-row gap-2">
+        <input type="text" id="searchInput" oninput="filterProducts()" placeholder="Search Product Name, Barcode, or Category..." class="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white" />
+        <select id="categoryFilter" onchange="filterProducts()" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+          <option value="ALL">All Categories</option>
+        </select>
+      </div>
+      <div id="productCardsBody" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      <div class="glass rounded-xl px-4 py-3 flex items-center justify-between text-xs text-slate-400">
+        <span id="pageInfo">Showing 1–5 of 5</span>
+        <div class="flex gap-2">
+          <button onclick="prevPage()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white">Prev</button>
+          <button onclick="nextPage()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white">Next</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: IMAGE CAPTURE & POSTER STUDIO + AI CAPTION -->
+    <section id="view-studio" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold text-white">📸 Image Studio & Hinglish AI Caption</h2>
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">1. Select Product</label>
+          <select id="studioProductSelect" onchange="onStudioProductChange()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white"></select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold text-center">
+            📷 Open Camera
+            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleStudioImage(event)" />
+          </label>
+          <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold text-center">
+            🖼️ Upload Photo
+            <input type="file" accept="image/*" class="hidden" onchange="handleStudioImage(event)" />
+          </label>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-300 mb-1">Custom Poster Tagline</label>
+          <input type="text" id="studioTagline" value="Order on WhatsApp • Limited Stock!" oninput="drawPoster()" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+        </div>
+
+        <div class="space-y-2 pt-1 border-t border-slate-800">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-semibold text-slate-200">🤖 Hinglish Caption & Hashtags</label>
+            <div class="flex gap-1">
+              <button onclick="generateCaption('hinglish')" class="px-2 py-1 rounded-lg bg-indigo-600/30 text-indigo-300 text-[10px] font-semibold">Hinglish</button>
+              <button onclick="generateCaption('festive')" class="px-2 py-1 rounded-lg bg-pink-600/30 text-pink-300 text-[10px] font-semibold">Festive</button>
+              <button onclick="generateCaption('wholesale')" class="px-2 py-1 rounded-lg bg-emerald-600/30 text-emerald-300 text-[10px] font-semibold">Bulk</button>
+            </div>
+          </div>
+          <textarea id="studioCaption" rows="4" class="w-full bg-slate-900 border border-slate-700 rounded-xl p-3 text-xs text-slate-100"></textarea>
+          <button onclick="copyCaption()" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white">📋 Copy Caption</button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="downloadPoster()" class="py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-semibold text-white">⬇️ Download PNG</button>
+          <button onclick="sharePosterNative()" class="btn-wa py-2.5 rounded-xl text-xs font-semibold text-white">🚀 Share Image + Text</button>
+        </div>
+      </div>
+
+      <div class="glass rounded-2xl p-5 flex flex-col items-center justify-center">
+        <p class="text-xs text-slate-400 mb-2">Live 1080×1080 Poster Preview</p>
+        <canvas id="posterCanvas" width="1080" height="1080" class="w-full max-w-sm rounded-xl border border-slate-700 bg-slate-900"></canvas>
+      </div>
+    </section>
+
+    <!-- TAB 3: BULK BARCODE IMAGE MATCHER -->
+    <section id="view-bulkimg" class="hidden max-w-3xl mx-auto">
+      <div class="glass rounded-2xl p-6 space-y-4">
+        <h2 class="text-base font-bold text-white">🗂️ Bulk Barcode Photo Matcher (18,000+ Ready)</h2>
+        <p class="text-xs text-slate-400">Apne product photos ko unke <b>Barcode</b> ke naam se save karein (jaise <code>18098.jpg</code>, <code>8165.png</code>, <code>15567.jpg</code>). Ek saath saare photos select karein — Choice AI automatically sahi product card par photo attach kar dega!</p>
+        <label class="block cursor-pointer border-2 border-dashed border-indigo-500/50 hover:border-indigo-400 rounded-2xl p-8 text-center bg-indigo-500/5 transition">
+          <p class="text-sm font-bold text-white">Click to Select Multiple Product Photos</p>
+          <p class="text-xs text-slate-400 mt-1">Supports JPG, PNG, WEBP named by Barcode</p>
+          <input type="file" accept="image/*" multiple class="hidden" onchange="handleBulkImages(event)" />
+        </label>
+        <div id="bulkMatchResult" class="text-xs text-emerald-400 font-semibold"></div>
+      </div>
+    </section>
+
+    <!-- TAB 4: WHATSAPP CONTACTS -->
+    <section id="view-contacts" class="hidden max-w-3xl mx-auto">
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold text-white">💬 WhatsApp Customer Broadcast List</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+          <input type="text" id="cName" placeholder="Name" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input type="tel" id="cPhone" placeholder="+91 98XXXXXXXX" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <select id="cTag" class="bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white">
+            <option>Bulk Buyer</option><option>Festive</option><option>Regular</option>
+          </select>
+          <button onclick="addContact()" class="bg-emerald-600 hover:bg-emerald-500 rounded-xl text-xs font-semibold text-white py-2">Add</button>
+        </div>
+        <div id="contactsList" class="space-y-2 text-xs"></div>
+      </div>
+    </section>
+
+    <!-- TAB 5: MAKE.COM / WEBHOOK GUIDE & SETUP -->
+    <section id="view-api" class="hidden max-w-3xl mx-auto space-y-4">
+      <div class="glass rounded-2xl p-5 space-y-4">
+        <h2 class="text-base font-bold text-white">⚡ Connect Make.com Webhook (Auto-Post Live)</h2>
+        <p class="text-xs text-slate-400">Live background auto-posting (WhatsApp Channel + Instagram) ke liye apna Make.com Webhook URL yahan save karein.</p>
+        <input type="text" id="apiWebhook" placeholder="https://hook.eu1.make.com/xxxxxxxx" class="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white" />
+        <button onclick="saveApiSettings()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Save & Activate Live Mode</button>
+      </div>
+
+      <div class="glass rounded-2xl p-5 space-y-3 text-xs text-slate-300">
+        <h3 class="text-sm font-bold text-white">Step-by-Step Make.com Setup Guide:</h3>
+        <ol class="list-decimal list-inside space-y-2">
+          <li><b>Make.com</b> par free account banayein aur <b>"Create a new scenario"</b> click karein.</li>
+          <li>First module add karein: <b>Webhooks → Custom webhook</b>. "Add" click karke jo URL mile use upar box mein paste aur save karein.</li>
+          <li>Next module add karein: <b>Router</b> (ek branch <b>WhatsApp Business Cloud</b> ke liye, dusri branch <b>Instagram for Business</b> ke liye).</li>
+          <li>Data map karein: <code>product.name</code>, <code>product.sale</code>, <code>product.mrp</code>, <code>product.barcode</code>, aur <code>text</code>.</li>
+          <li>Scenario ko <b>ON</b> karein. Ab Choice AI mein jab bhi aap Share click karenge, woh live webhook trigger karega!</li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- TAB 6: LOGS -->
+    <section id="view-logs" class="hidden">
+      <div class="glass rounded-2xl p-5">
+        <h2 class="text-base font-bold text-white mb-3">Activity Logs</h2>
+        <div id="logsContainer" class="space-y-2 max-h-96 overflow-y-auto text-xs"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Mobile Bottom Nav -->
+  <nav class="lg:hidden fixed bottom-0 left-0 right-0 z-40 glass border-t border-slate-800 px-1 py-2 flex items-center justify-around">
+    <button onclick="switchTab('catalog')" id="mtab-catalog" class="flex flex-col items-center text-[9px] font-semibold text-indigo-400"><span>📦</span>Catalog</button>
+    <button onclick="switchTab('studio')" id="mtab-studio" class="flex flex-col items-center text-[9px] font-semibold text-slate-400"><span>📸</span>Studio</button>
+    <button onclick="switchTab('bulkimg')" id="mtab-bulkimg" class="flex flex-col items-center text-[9px] font-semibold text-slate-400"><span>🗂️</span>BulkImg</button>
+    <button onclick="switchTab('contacts')" id="mtab-contacts" class="flex flex-col items-center text-[9px] font-semibold text-slate-400"><span>💬</span>Contacts</button>
+    <button onclick="switchTab('api')" id="mtab-api" class="flex flex-col items-center text-[9px] font-semibold text-slate-400"><span>⚡</span>Webhook</button>
+  </nav>
+
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2"></div>
+
+  <script>
+    let products = [
+      { sno: 1, name: '(165) 6+6 Diya Hanging Yellow', category: 'China Lights', barcode: '18098', sale: 695, mrp: 899, stockQty: 3, stockDetails: '3 Pcs', image: null },
+      { sno: 2, name: '(165) 178 Kruzer Rgb 10mtr', category: 'China Lights', barcode: '8165', sale: 130, mrp: 149, stockQty: 1, stockDetails: '1 Pcs', image: null },
+      { sno: 3, name: '(165) 419 Rope Light Blink 10mtr', category: 'China Lights', barcode: '15567', sale: 350, mrp: 499, stockQty: 1, stockDetails: '1 Pcs', image: null },
+      { sno: 4, name: '(165) 701 Om Step Diya 1', category: 'China Lights', barcode: '15589', sale: 85, mrp: 139, stockQty: 3, stockDetails: '3 Pcs', image: null },
+      { sno: 5, name: '(165) 702 Om Step Diya 2', category: 'China Lights', barcode: '15590', sale: 110, mrp: 169, stockQty: 0, stockDetails: '0 Pcs', image: null }
+    ];
+    let contacts = [
+      { name: 'Ramesh Decor', phone: '+91 9848000001', tag: 'Bulk Buyer' },
+      { name: 'Priya Events', phone: '+91 9848000002', tag: 'Festive' },
+      { name: 'Sai Home Needs', phone: '+91 9848000003', tag: 'Regular' }
+    ];
+    let filteredProducts = [...products];
+    let currentPage = 1;
+    const pageSize = 18;
+    let totalShares = 0;
+    let studioImageObj = null;
+
+    function switchTab(tab) {
+      ['catalog', 'studio', 'bulkimg', 'contacts', 'api', 'logs'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        const dt = document.getElementById('dtab-' + t);
+        if (dt) dt.className = t === tab ? 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-indigo-600 text-white' : 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white';
+        const mt = document.getElementById('mtab-' + t);
+        if (mt) mt.className = t === tab ? 'flex flex-col items-center text-[9px] font-semibold text-indigo-400' : 'flex flex-col items-center text-[9px] font-semibold text-slate-400';
+      });
+      if (tab === 'studio') { drawPoster(); if (!document.getElementById('studioCaption').value) generateCaption('hinglish'); }
+    }
+
+    function showToast(title, msg) {
+      const c = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      el.className = 'toast-enter glass border border-indigo-500/40 rounded-xl px-4 py-2.5 shadow-2xl max-w-xs';
+      el.innerHTML = `<p class="text-xs font-bold text-white">${title}</p><p class="text-[11px] text-slate-300">${msg}</p>`;
+      c.appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    function addLog(tag, msg) {
+      const c = document.getElementById('logsContainer');
+      const d = document.createElement('div');
+      d.className = 'p-3 rounded-xl bg-slate-900/70 border border-slate-800 text-slate-300';
+      d.innerHTML = `<span class="text-slate-500 mr-2">${new Date().toLocaleTimeString()}</span><span class="text-indigo-400 font-semibold">[${tag}]</span> ${msg}`;
+      c.prepend(d);
+    }
+
+    function updateStats() {
+      document.getElementById('statTotal').innerText = products.length.toLocaleString('en-IN');
+      document.getElementById('statPhotos').innerText = products.filter(p => p.image).length;
+      document.getElementById('statContacts').innerText = contacts.length;
+      document.getElementById('statShares').innerText = totalShares;
+    }
+
+    function populateSelectors() {
+      const cats = [...new Set(products.map(p => p.category || 'Uncategorized'))].sort();
+      document.getElementById('categoryFilter').innerHTML = '<option value="ALL">All Categories</option>' + cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      const sel = document.getElementById('studioProductSelect');
+      sel.innerHTML = products.slice(0, 300).map((p, i) => `<option value="${i}">${p.name} (₹${p.sale})</option>`).join('');
+    }
+
+    function filterProducts() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const cat = document.getElementById('categoryFilter').value;
+      filteredProducts = products.filter(p => ((p.name||'').toLowerCase().includes(q) || String(p.barcode||'').toLowerCase().includes(q)) && (cat === 'ALL' || p.category === cat));
+      currentPage = 1;
+      renderCards();
+    }
+
+    function renderCards() {
+      const start = (currentPage - 1) * pageSize;
+      const slice = filteredProducts.slice(start, start + pageSize);
+      document.getElementById('productCardsBody').innerHTML = slice.map((p, idx) => {
+        const realIdx = start + idx;
+        return `
+        <div class="glass rounded-2xl p-3.5 flex flex-col justify-between gap-3">
+          <div class="flex gap-3">
+            <div class="w-16 h-16 rounded-xl bg-slate-800 border border-slate-700 overflow-hidden flex items-center justify-center shrink-0">
+              ${p.image ? `<img src="${p.image}" class="w-full h-full object-cover" />` : `<span class="text-[10px] text-slate-400 text-center">No Photo</span>`}
+            </div>
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-bold text-white truncate">${p.name}</p>
+              <p class="text-[10px] text-slate-400">${p.category} • Code: ${p.barcode}</p>
+              <div class="mt-1 flex items-center gap-2">
+                <span class="text-sm font-bold text-white">₹${p.sale}</span>
+                <span class="text-[10px] text-slate-500 line-through">₹${p.mrp}</span>
+              </div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <label class="cursor-pointer py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-slate-700 text-[10px] font-semibold text-white text-center">
+              📷 Capture/Upload
+              <input type="file" accept="image/*" capture="environment" class="hidden" onchange="attachProductImage(event, ${realIdx})" />
+            </label>
+            <button onclick="openInStudio(${realIdx})" class="py-1.5 rounded-lg bg-indigo-600/20 border border-indigo-500/40 text-indigo-300 text-[10px] font-semibold">✨ Studio + AI</button>
+          </div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="realShare(${realIdx}, 'WhatsApp')" class="btn-wa py-1.5 rounded-lg text-[10px] font-semibold text-white">Share WhatsApp</button>
+            <button onclick="realShare(${realIdx}, 'Instagram')" class="btn-ig py-1.5 rounded-lg text-[10px] font-semibold text-white">Copy & Share IG</button>
+          </div>
+        </div>`;
+      }).join('');
+      document.getElementById('pageInfo').innerText = `Showing ${filteredProducts.length ? start + 1 : 0}–${Math.min(start + pageSize, filteredProducts.length)} of ${filteredProducts.length.toLocaleString('en-IN')}`;
+      updateStats();
+    }
+
+    function prevPage() { if (currentPage > 1) { currentPage--; renderCards(); } }
+    function nextPage() { if (currentPage * pageSize < filteredProducts.length) { currentPage++; renderCards(); } }
+
+    function attachProductImage(e, idx) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        filteredProducts[idx].image = evt.target.result;
+        renderCards();
+        showToast('Photo Attached', 'Saved to product card!');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function handleBulkImages(e) {
+      const files = Array.from(e.target.files || []);
+      let matched = 0;
+      files.forEach(file => {
+        const base = file.name.replace(/\.[^/.]+$/, '').trim().toLowerCase();
+        const found = products.find(p => String(p.barcode || '').trim().toLowerCase() === base);
+        if (found) {
+          const reader = new FileReader();
+          reader.onload = evt => {
+            found.image = evt.target.result;
+            matched++;
+            document.getElementById('bulkMatchResult').innerText = `✅ Matched ${matched} / ${files.length} photos by Barcode!`;
+            renderCards();
+          };
+          reader.readAsDataURL(file);
+        }
+      });
+      if (!files.length) return;
+      showToast('Bulk Match Started', `Scanning ${files.length} images...`);
+      addLog('BULK MATCH', `Scanned ${files.length} images against barcode inventory.`);
+    }
+
+    function onStudioProductChange() {
+      const idx = Number(document.getElementById('studioProductSelect').value) || 0;
+      const p = products[idx];
+      if (p && p.image) {
+        const img = new Image();
+        img.onload = () => { studioImageObj = img; drawPoster(); };
+        img.src = p.image;
+      } else {
+        studioImageObj = null;
+        drawPoster();
+      }
+      generateCaption('hinglish');
+    }
+
+    function openInStudio(idx) {
+      const p = filteredProducts[idx];
+      const masterIdx = products.indexOf(p);
+      document.getElementById('studioProductSelect').value = masterIdx >= 0 ? masterIdx : 0;
+      onStudioProductChange();
+      switchTab('studio');
+    }
+
+    function handleStudioImage(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const img = new Image();
+        img.onload = () => {
+          studioImageObj = img;
+          const idx = Number(document.getElementById('studioProductSelect').value) || 0;
+          if (products[idx]) products[idx].image = evt.target.result;
+          drawPoster(); renderCards();
+          showToast('Image Ready', 'Poster updated!');
+        };
+        img.src = evt.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function generateCaption(style) {
+      const idx = Number(document.getElementById('studioProductSelect').value) || 0;
+      const p = products[idx] || products[0];
+      const disc = p.mrp > p.sale ? Math.round(((p.mrp - p.sale) / p.mrp) * 100) : 0;
+      let txt = '';
+      if (style === 'festive') {
+        txt = `🪔 *FESTIVE SPECIAL OFFER!* 🪔\n✨ ${p.name}\n💰 Sirf ₹${p.sale} (MRP ₹${p.mrp}${disc ? ` • ${disc}% OFF!` : ''})\n📦 Code: ${p.barcode} | Stock: ${p.stockDetails}\n📲 Jaldi order karein WhatsApp par!\n#FestiveDecor #ChoiceAI #HomeDecorIndia #BestDeals`;
+      } else if (style === 'wholesale') {
+        txt = `📦 *BULK / WHOLESALE DEAL* 📦\nProduct: ${p.name}\nRate: ₹${p.sale} (MRP ₹${p.mrp})\nCategory: ${p.category} | Barcode: ${p.barcode}\n💬 Bulk quantity ke liye direct DM / WhatsApp karein!\n#WholesaleIndia #BulkGifting #ReturnGifts #ChoiceAI`;
+      } else {
+        txt = `✨ *New Arrival @ Choice AI* ✨\n${p.name}\n💰 Offer Price: ₹${p.sale} (MRP ₹${p.mrp}${disc ? ` • ${disc}% Bachat!` : ''})\n🏷️ Code: ${p.barcode} | ${p.category}\n📲 Order karne ke liye WhatsApp par message karein!\n#ChoiceAI #ShoppingDeals #HomeDecor #Trending`;
+      }
+      document.getElementById('studioCaption').value = txt.replace(/\\n/g, '\n');
+    }
+
+    function copyCaption() {
+      navigator.clipboard?.writeText(document.getElementById('studioCaption').value);
+      showToast('Copied!', 'Caption copied to clipboard.');
+    }
+
+    function drawPoster() {
+      const canvas = document.getElementById('posterCanvas');
+      const ctx = canvas.getContext('2d');
+      const idx = Number(document.getElementById('studioProductSelect').value) || 0;
+      const p = products[idx] || products[0];
+      const tagline = document.getElementById('studioTagline').value || '';
+
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, 1080, 1080);
+      if (studioImageObj) {
+        const scale = Math.max(1080 / studioImageObj.width, 740 / studioImageObj.height);
+        ctx.drawImage(studioImageObj, (1080 - studioImageObj.width * scale) / 2, (740 - studioImageObj.height * scale) / 2, studioImageObj.width * scale, studioImageObj.height * scale);
+      } else {
+        const g = ctx.createLinearGradient(0, 0, 1080, 740);
+        g.addColorStop(0, '#312e81'); g.addColorStop(1, '#831843');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 1080, 740);
+        ctx.fillStyle = 'rgba(255,255,255,0.65)'; ctx.font = 'bold 42px Inter, sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('Upload or Capture Product Photo', 540, 380);
+      }
+      ctx.fillStyle = '#0b0f19'; ctx.fillRect(0, 740, 1080, 340);
+      ctx.fillStyle = '#6366f1'; ctx.fillRect(48, 48, 220, 62);
+      ctx.fillStyle = '#ffffff'; ctx.font = 'bold 30px Inter, sans-serif'; ctx.textAlign = 'left';
+      ctx.fillText('CHOICE AI', 78, 90);
+      ctx.fillStyle = '#f8fafc'; ctx.font = 'bold 44px Inter, sans-serif'; ctx.fillText((p.name || '').slice(0, 34), 56, 825);
+      ctx.fillStyle = '#94a3b8'; ctx.font = '500 28px Inter, sans-serif'; ctx.fillText(`${p.category} • Code: ${p.barcode}`, 56, 875);
+      ctx.fillStyle = '#22c55e'; ctx.font = '800 68px Inter, sans-serif'; ctx.fillText(`₹${p.sale}`, 56, 975);
+      if (p.mrp > p.sale) { ctx.fillStyle = '#64748b'; ctx.font = '600 36px Inter, sans-serif'; ctx.fillText(`MRP ₹${p.mrp}`, 290, 970); }
+      ctx.fillStyle = '#e2e8f0'; ctx.font = '600 28px Inter, sans-serif'; ctx.fillText(tagline, 56, 1035);
+    }
+
+    function downloadPoster() {
+      const a = document.createElement('a');
+      a.href = document.getElementById('posterCanvas').toDataURL('image/png');
+      a.download = 'Choice_AI_Poster.png'; a.click();
+      showToast('Downloaded', 'Poster PNG saved!');
+    }
+
+    async function sharePosterNative() {
+      const text = document.getElementById('studioCaption').value;
+      document.getElementById('posterCanvas').toBlob(async blob => {
+        const file = new File([blob], 'choice-ai-product.png', { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], text }); totalShares++; updateStats(); addLog('SHARED', 'Shared poster + caption natively.'); } catch (e) {}
+        } else {
+          downloadPoster(); copyCaption();
+          showToast('Ready', 'Poster downloaded & caption copied!');
+        }
+      });
+    }
+
+    async function realShare(idx, target) {
+      const p = filteredProducts[idx];
+      const webhook = document.getElementById('apiWebhook').value.trim();
+      const text = `✨ *${p.name}*\n💰 Offer Price: ₹${p.sale} (MRP ₹${p.mrp})\n🏷️ ${p.category} | Code: ${p.barcode}`.replace(/\\n/g, '\n');
+      totalShares++; updateStats();
+      if (webhook) {
+        try {
+          const r = await fetch(webhook, { method: 'POST', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ target, product: p, text }) });
+          if (r.ok) { showToast('Live Webhook Sent', `Posted "${p.name}" to ${target}`); addLog('WEBHOOK OK', `Sent <b>${p.name}</b> to ${target}`); return; }
+        } catch (e) {}
+      }
+      if (navigator.share) { try { await navigator.share({ title: p.name, text }); return; } catch (e) {} }
+      navigator.clipboard?.writeText(text);
+      if (target === 'WhatsApp') window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      showToast(target === 'WhatsApp' ? 'Opening WhatsApp' : 'Caption Copied', 'Ready to post!');
+    }
+
+    function renderContacts() {
+      document.getElementById('contactsList').innerHTML = contacts.map(c => `
+        <div class="flex items-center justify-between p-3 rounded-xl bg-slate-900/70 border border-slate-800">
+          <div><p class="font-semibold text-white">${c.name}</p><p class="text-[10px] text-slate-400">${c.phone}</p></div>
+          <span class="px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[10px] font-semibold">${c.tag}</span>
+        </div>`).join('');
+      updateStats();
+    }
+
+    function addContact() {
+      const name = document.getElementById('cName').value.trim();
+      const phone = document.getElementById('cPhone').value.trim();
+      const tag = document.getElementById('cTag').value;
+      if (!name || !phone) return;
+      contacts.unshift({ name, phone, tag });
+      document.getElementById('cName').value = ''; document.getElementById('cPhone').value = '';
+      renderContacts(); showToast('Added', `${name} saved!`);
+    }
+
+    function saveApiSettings() {
+      const w = document.getElementById('apiWebhook').value.trim();
+      const b = document.getElementById('modeBadge');
+      b.innerText = w ? 'Live Webhook Mode' : 'Local Share Mode';
+      b.className = w ? 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 border border-emerald-500/30' : 'text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-400 border border-amber-500/30';
+      showToast('Saved', w ? 'Live Webhook activated!' : 'Local Share Mode active.');
+    }
+
+    function handleFileUpload(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = evt => {
+        const wb = XLSX.read(new Uint8Array(evt.target.result), { type: 'array' });
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]]);
+        products = rows.map((r, i) => ({
+          sno: r['S.no'] || i + 1, name: r['Product Name'] || 'Unnamed', category: r['Category'] || 'General',
+          barcode: r['Barcodes'] || '—', sale: Number(r['Sale Price']) || 0, mrp: Number(r['MRP']) || 0,
+          stockQty: Number(r['Stock Qty']) || 0, stockDetails: r['Stock Details'] || '0 Pcs', image: null
+        }));
+        filteredProducts = [...products]; currentPage = 1;
+        populateSelectors(); renderCards();
+        showToast('Excel Loaded', `${products.length.toLocaleString('en-IN')} products ready!`);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    populateSelectors(); renderCards(); renderContacts();
+  </script>
+</body>
+</html>
